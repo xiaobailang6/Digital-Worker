@@ -15,6 +15,16 @@ Digital-Worker 是本机、单用户、单进程运行的数字员工工作台�
 
 后台智库同步、多租户 ACL、生产模型路由和通用任务调度属于后续工作。
 
+## 界面预览
+
+### 员工团队
+
+![员工团队页面，展示员工状态筛选与员工卡片](docs/screenshots/employee-team.png)
+
+### 能力中心
+
+![能力中心页面，展示能力分类与技能目录](docs/screenshots/capability-center.png)
+
 ## 本机启动
 
 下面的命令均从仓库根目录在 PowerShell 执行。准备 Python 3.11 或 3.12、Node.js 20.19+（20.x）或 22.12+、npm 和 Docker Compose。
