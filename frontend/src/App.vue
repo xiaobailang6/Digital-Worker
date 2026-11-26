@@ -11,9 +11,9 @@ import { api } from './api'
 
 const pages = {
   overview: { title: '指挥中心', icon: House, subtitle: '查看工作区的员工与知识资产，发起业务问答。' },
-  agents: { title: '员工团队', icon: User, subtitle: '配置业务角色与答复要求，启用后即可指派问答。' },
+  agents: { title: '员工团队', icon: User, subtitle: '构建数字员工，维护岗位配置、能力白名单与启停状态。' },
   knowledge: { title: '知识库 · RAG', icon: Collection, subtitle: '导入业务文档，检查召回片段和回答依据。' },
-  runs: { title: '运行记录', icon: Clock, subtitle: '查看已指派的知识问答及其引用。' },
+  runs: { title: '运行记录', icon: Clock, subtitle: '查看员工的知识问答、引用依据和订单校验结果。' },
   capabilities: { title: '能力中心', icon: Grid, subtitle: '查看七类能力，登记和维护能力版本。' },
   models: { title: '模型配置', icon: Setting, subtitle: '连接官方 API 或中转站，注册并试跑模型。' },
   whitelist: { title: '白名单', icon: Lock, subtitle: '配置员工可使用的能力、资源范围和风险上限。' },

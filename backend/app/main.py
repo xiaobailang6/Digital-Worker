@@ -21,7 +21,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="OpenStaff 数字员工平台", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Digital-Worker 数字员工平台", version="0.2.0", lifespan=lifespan)
 api = APIRouter(prefix="/api/v1")
 api.include_router(employees.router)
 api.include_router(runs.router)
@@ -31,6 +31,8 @@ api.include_router(capabilities.router)
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request, exc):
+    if request.url.path == "/api/v1/runs/order-review":
+        return JSONResponse(status_code=422, content={"detail": "请选择执行员工并提交最多 100,000 字符的 CSV。"})
     if request.url.path.startswith("/api/v1/model-providers"):
         fields = "、".join(dict.fromkeys(str(error["loc"][-1]) for error in exc.errors()))
         return JSONResponse(status_code=422, content={

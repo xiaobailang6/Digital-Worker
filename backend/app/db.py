@@ -58,6 +58,13 @@ def initialize():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """)
         db.execute("""
+            CREATE TABLE IF NOT EXISTS agent_order_profiles (
+                agent_id BIGINT PRIMARY KEY,
+                creation_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+                FOREIGN KEY (agent_id) REFERENCES agents(id)
+            ) ENGINE=InnoDB
+        """)
+        db.execute("""
             CREATE TABLE IF NOT EXISTS knowledge_runs (
                 id BIGINT PRIMARY KEY AUTO_INCREMENT,
                 agent_id BIGINT NOT NULL,

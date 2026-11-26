@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { api } from './api'
+import OrderReviewResult from './OrderReviewResult.vue'
 import References from './References.vue'
 
 const labels = { running: '运行中', succeeded: '已完成', failed: '失败' }
@@ -33,10 +34,10 @@ onMounted(() => {
 </script>
 <template>
   <section>
-    <header><h2>最近 50 次员工问答</h2><el-button :loading="loading" @click="refresh">刷新记录</el-button></header>
+    <header><h2>最近 50 次员工运行</h2><el-button :loading="loading" @click="refresh">刷新记录</el-button></header>
     <el-alert v-if="error" :title="error" type="error" :closable="false" />
-    <el-table :data="rows" empty-text="指派一名员工执行知识问答后，可在这里查看结果">
-      <el-table-column prop="question" label="问题" min-width="220" show-overflow-tooltip />
+    <el-table :data="rows" empty-text="执行知识问答或订单试跑后，可在这里查看结果">
+      <el-table-column prop="question" label="任务" min-width="220" show-overflow-tooltip />
       <el-table-column prop="agent_name" label="执行员工" min-width="120" />
       <el-table-column label="状态" min-width="95"><template #default="{ row }">
         <span class="status" :class="row.status">{{ labels[row.status] }}</span>
@@ -53,7 +54,8 @@ onMounted(() => {
     <p><strong>{{ detail.question }}</strong></p>
     <p v-if="detail.source">检索范围：{{ detail.source }}</p>
     <el-alert v-if="detail.error" :title="detail.error" type="error" :closable="false" />
-    <template v-if="detail.result">
+    <OrderReviewResult v-if="detail.result?.order_review" :review="detail.result.order_review" />
+    <template v-else-if="detail.result">
       <p class="answer">{{ detail.result.answer }}</p>
       <References :hits="detail.result.hits" />
     </template>

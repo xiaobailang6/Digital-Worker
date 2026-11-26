@@ -5,11 +5,13 @@ from .config import CHAT, COLLECTION, EMBED, MILVUS, OLLAMA
 
 
 QA = "skill.knowledge.ask"
+ORDER_REVIEW = "skill.order.review"
 SEARCH = "search.knowledge"
 CHAT_KEY = "model.ollama-chat"
 EMBED_KEY = "model.ollama-embedding"
 BUILTINS = (
     (QA, "引用问答", "技能", "LangGraph", "ask", 1),
+    (ORDER_REVIEW, "订单与面单校验", "技能", "LangGraph", "order_review", 1),
     ("skill.document.parse", "本地文档解析", "技能", "MinerU / Docling", "parse", 0),
     (SEARCH, "知识片段召回", "搜索", "Milvus", "search", 0),
     (CHAT_KEY, CHAT, "模型", "Ollama", "generate", 1),
@@ -84,9 +86,10 @@ def initialize_catalog(db):
             version = fingerprint([OLLAMA, name])[:16]
         elif key == SEARCH:
             version = fingerprint([MILVUS, COLLECTION])[:16]
+        adapter = {"parse": "admin", "order_review": "order_review"}.get(action, "knowledge")
         db.execute("UPDATE capability_versions SET status='archived' WHERE cap_key=%s AND version<>%s AND status='active'", (key, version))
         db.execute("""
             INSERT INTO capability_versions(cap_key,version,kind,name,provider,action,risk,adapter,settings,status)
             VALUES(%s,%s,%s,%s,%s,%s,%s,%s,'{}','active') AS incoming
             ON DUPLICATE KEY UPDATE status='active'
-        """, (key, version, kind, name, provider, action, risk, "admin" if action == "parse" else "knowledge"))
+        """, (key, version, kind, name, provider, action, risk, adapter))

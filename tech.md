@@ -1,4 +1,4 @@
-# OpenStaff 数字员工平台技术方案
+# Digital-Worker 数字员工平台技术方案
 
 MVP 0.2 可在本地单工作区运行。配置并启用员工后，可导入业务文档、选择检索范围并指派知识问答，随后在运行记录中核对答案和引用。首页计数取自后端。原有 18 页静态原型保存在 `digital-workforce-prototype/`，供后续模块核对交互。
 
@@ -14,7 +14,7 @@ MVP 0.2 可在本地单工作区运行。配置并启用员工后，可导入业
 
 ## GitHub 项目调研
 
-| 项目与一手资料 | 可借鉴的设计 | 在 OpenStaff 中如何使用 |
+| 项目与一手资料 | 可借鉴的设计 | 在 Digital-Worker 中如何使用 |
 | --- | --- | --- |
 | [LangChain-Chatchat 项目说明](https://github.com/chatchat-space/Langchain-Chatchat/blob/master/README_en.md) | 中文本地知识库问答，把应用和模型推理服务分开部署 | FastAPI 管理文档版本，Ollama 单独运行；分别调用嵌入模型和聊天模型 |
 | [Dify 知识检索节点](https://github.com/langgenius/dify-docs/blob/main/en/self-host/use-dify/nodes/knowledge-retrieval.mdx) | 检索节点把命中文段作为下游模型的上下文 | 召回测试和问答共用一个检索函数，界面可以单独检查片段和分数 |
@@ -112,7 +112,7 @@ $env:MINERU_BIN = (Resolve-Path .\.venv-mineru\Scripts\mineru.exe).Path
 | `MYSQL_HOST`、`MYSQL_PORT` | `127.0.0.1`、`13306` | 应用元数据库地址 |
 | `MYSQL_DATABASE`、`MYSQL_USER` | 均为 `openstaff` | 数据库名和专用账户 |
 | `MYSQL_PASSWORD` | 通过本地 `.env` 配置 | 应用账户密码；已有持久卷的密码需在 MySQL 中轮换 |
-| `REDIS_URL` | `redis://127.0.0.1:16379/0` | 复用本机 Redis，使用 OpenStaff 专用键前缀 |
+| `REDIS_URL` | `redis://127.0.0.1:16379/0` | 复用本机 Redis，使用 Digital-Worker 专用键前缀 |
 | `OPENSTAFF_CACHE_TTL` | `60` | 目录缓存有效期，单位秒，须为正整数 |
 | `MINERU_BIN` | `mineru` | 2.x CLI 名称或可执行文件绝对路径 |
 

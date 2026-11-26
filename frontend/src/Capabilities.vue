@@ -11,7 +11,7 @@ const props = defineProps({
 const kinds = ['技能', 'MCP', '工具', '模型', '记忆', '搜索', '插件']
 const statuses = { succeeded: '成功', failed: '执行失败', pending: '待审批', running: '执行中', denied: '白名单拒绝',
   blocked: '策略阻断', rejected: '已驳回', interrupted: '已中断', dependency: '依赖被拦截' }
-const adapters = { catalog: '仅登记', knowledge: '员工问答', qa_skill: '问答技能', mcp: '工具发现', mcp_tool: '审批调用', admin: '工作台操作' }
+const adapters = { catalog: '仅登记', knowledge: '员工问答', order_review: '订单试跑', qa_skill: '问答技能', mcp: '工具发现', mcp_tool: '审批调用', admin: '工作台操作' }
 const kind = ref('技能')
 const rows = ref([])
 const agents = ref([])
@@ -153,7 +153,7 @@ function decideCall(row, approve) {
         <el-table-column label="接入方式"><template #default="{ row }">{{ adapters[row.adapter] }}</template></el-table-column>
         <el-table-column label="操作"><template #default="{ row }"><el-button v-if="row.adapter === 'mcp_tool'" link
           @click="tool=row; argsText='{}'; dialogError=''">指派员工</el-button>
-          <el-button v-if="!['admin','knowledge'].includes(row.adapter)" link type="danger" :disabled="busy"
+          <el-button v-if="!['admin','knowledge','order_review'].includes(row.adapter)" link type="danger" :disabled="busy"
             @click="confirmed('下线此版本及其所属工具？相关授权将失效。', () => post('/capabilities/versions/' + row.id + '/retire', {}))">下线</el-button>
         </template></el-table-column>
       </el-table>

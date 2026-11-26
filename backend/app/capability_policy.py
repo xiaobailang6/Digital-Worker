@@ -12,7 +12,7 @@ def policy(db, employee_id, cap, resource):
     employee = db.fetchone()
     if not employee or employee["status"] != "active":
         return "blocked", "执行员工未启用"
-    if not cap or cap["status"] != "active" or cap["adapter"] not in ("knowledge", "qa_skill", "mcp_tool"):
+    if not cap or cap["status"] != "active" or cap["adapter"] not in ("knowledge", "qa_skill", "mcp_tool", "order_review"):
         return "blocked", "能力未生效或尚无员工执行适配器"
     if cap["adapter"] == "mcp_tool":
         parent = json.loads(cap["settings"])["parent_id"]

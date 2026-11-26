@@ -117,7 +117,7 @@ def retire(entry_id: int):
     with database() as db:
         db.execute("SELECT * FROM capability_versions WHERE id=%s FOR UPDATE", (entry_id,))
         row = db.fetchone()
-        if not row or row["status"] != "active" or row["adapter"] in ("knowledge", "admin"):
+        if not row or row["status"] != "active" or row["adapter"] in ("knowledge", "admin", "order_review"):
             raise HTTPException(409, "请选择通过能力中心发布的生效版本")
         db.execute("UPDATE capability_versions SET status='archived' WHERE id=%s", (entry_id,))
         if row["adapter"] == "mcp":

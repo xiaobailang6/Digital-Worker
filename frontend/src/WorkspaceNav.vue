@@ -16,7 +16,7 @@ defineEmits(['select'])
     <div class="nav-heading">
       <a href="#/overview" class="brand" @click="$emit('select')">
         <span class="brand-symbol" aria-hidden="true"></span>
-        OpenStaff
+        Digital-Worker
       </a>
       <button v-if="dismissible" class="icon-button" type="button" aria-label="关闭菜单" @click="$emit('select')">
         <Close aria-hidden="true" />
