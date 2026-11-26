@@ -1,0 +1,7 @@
+frontend/node_modules/
+frontend/dist/
+.venv*/
+__pycache__/
+backend/data/
+.env
+digital-workforce-prototype/
