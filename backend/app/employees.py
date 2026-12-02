@@ -5,7 +5,7 @@ from pydantic import UUID4, BaseModel, ConfigDict, Field
 from pymysql.err import IntegrityError
 
 from .cache import cached_list
-from .capability_store import ORDER_REVIEW
+from .capability_store import ORDER_REVIEW, ORDER_SUMMARY
 from .db import advance_revision, database
 
 router = APIRouter(prefix="/agents", tags=["员工"])
@@ -47,6 +47,17 @@ class EmployeeUpdate(EmployeeDraft):
 class OrderEmployeeDraft(EmployeeDraft):
     creation_key: UUID4
     enabled: bool = False
+
+
+class EmployeeNotesUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    notes: str = Field(max_length=2000)
+    version: int = Field(ge=0)
+
+
+def get_employee_notes(db, employee_id):
+    db.execute("SELECT notes,version,updated_at FROM employee_notes WHERE agent_id=%s", (employee_id,))
+    return db.fetchone() or {"notes": "", "version": 0, "updated_at": None}
 
 
 def get_employee(db, employee_id, *, for_update=False):
@@ -92,11 +103,12 @@ def create_order_employee(draft: OrderEmployeeDraft):
         with database() as db:
             agent_id = insert_employee(db, draft, "active" if draft.enabled else "draft")
             db.execute("INSERT INTO agent_order_profiles (agent_id,creation_key) VALUES (%s,%s)", (agent_id, key))
-            db.execute("SELECT id FROM capability_versions WHERE cap_key=%s AND status='active' FOR UPDATE", (ORDER_REVIEW,))
-            cap = db.fetchone()
-            if not cap:
-                raise HTTPException(409, "订单校验能力暂不可用。")
-            db.execute("INSERT INTO capability_grants (agent_id,cap_id) VALUES (%s,%s)", (agent_id, cap["id"]))
+            for key in (ORDER_REVIEW, ORDER_SUMMARY):
+                db.execute("SELECT id FROM capability_versions WHERE cap_key=%s AND status='active' FOR UPDATE", (key,))
+                cap = db.fetchone()
+                if not cap:
+                    raise HTTPException(409, "订单模板所需能力暂不可用。")
+                db.execute("INSERT INTO capability_grants (agent_id,cap_id) VALUES (%s,%s)", (agent_id, cap["id"]))
             advance_revision(db, "agent_directory")
             return get_employee(db, agent_id)
     except IntegrityError as exc:
@@ -108,6 +120,27 @@ def create_order_employee(draft: OrderEmployeeDraft):
             if previous:
                 return previous
         raise
+
+
+@router.get("/{employee_id}/notes")
+def read_notes(employee_id: int):
+    with database() as db:
+        get_employee(db, employee_id)
+        return get_employee_notes(db, employee_id)
+
+
+@router.put("/{employee_id}/notes")
+def save_notes(employee_id: int, update: EmployeeNotesUpdate):
+    with database() as db:
+        get_employee(db, employee_id, for_update=True)
+        previous = get_employee_notes(db, employee_id)
+        if previous["version"] != update.version:
+            raise HTTPException(409, "作业备忘已更新，请重新加载后再保存。")
+        db.execute("""
+            INSERT INTO employee_notes (agent_id,notes,version) VALUES (%s,%s,%s) AS incoming
+            ON DUPLICATE KEY UPDATE notes=incoming.notes, version=incoming.version
+        """, (employee_id, update.notes, update.version + 1))
+        return get_employee_notes(db, employee_id)
 
 
 @router.put("/{employee_id}")

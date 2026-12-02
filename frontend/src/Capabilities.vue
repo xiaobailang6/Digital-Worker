@@ -20,6 +20,7 @@ const data = ref({ changes: [], grants: [], calls: [], approvals: [], counts: {}
 const subject = ref(props.employee)
 const selectedCap = ref(null)
 const scope = ref('')
+const qaSource = ref('')
 const busy = ref(false)
 const ready = ref(false)
 const error = ref('')
@@ -33,6 +34,7 @@ const dialogError = ref('')
 const visible = computed(() => rows.value.filter(row => row.kind === kind.value))
 const grants = computed(() => data.value.grants.filter(g => g.agent_id === null || g.agent_id === subject.value))
 const capability = computed(() => rows.value.find(c => c.id === selectedCap.value))
+const catalogById = computed(() => new Map(rows.value.map(row => [row.id, row])))
 const success = computed(() => {
   const ok = data.value.counts.succeeded || 0
   const n = ok + (data.value.counts.failed || 0)
@@ -101,7 +103,11 @@ function allow() {
 }
 function grantQA() {
   const id = subject.value
-  confirmed('授予该员工引用问答、全库检索、嵌入及聊天模型四项权限？', () => post('/capabilities/agents/' + id + '/knowledge-grants', {}))
+  const resource = qaSource.value || null
+  const employee = agents.value.find(a => a.id === id)?.name
+  const range = resource ? '「' + resource + '」的检索权限' : '全部文档的检索权限'
+  confirmed('为' + employee + '开通引用问答、嵌入和本地聊天模型，并添加' + range + '？',
+    () => post('/capabilities/agents/' + id + '/knowledge-grants', { resource }))
 }
 function changeRisk(event) {
   const id = subject.value
@@ -122,6 +128,12 @@ function review(approve) {
     reviewing.value = null
   }, approve ? '版本已发布' : '已驳回')
 }
+function openTool(row) {
+  tool.value = row
+  argsText.value = '{}'
+  dialogError.value = ''
+}
+
 function sendTool() {
   perform(async () => {
     await post('/capabilities/tools/' + tool.value.cap_key + '/requests',
@@ -152,7 +164,7 @@ function decideCall(row, approve) {
         <el-table-column prop="action" label="动作" /><el-table-column label="风险"><template #default="{ row }">L{{ row.risk }}</template></el-table-column>
         <el-table-column label="接入方式"><template #default="{ row }">{{ adapters[row.adapter] }}</template></el-table-column>
         <el-table-column label="操作"><template #default="{ row }"><el-button v-if="row.adapter === 'mcp_tool'" link
-          @click="tool=row; argsText='{}'; dialogError=''">指派员工</el-button>
+          @click="openTool(row)">指派员工</el-button>
           <el-button v-if="!['admin','knowledge','order_review'].includes(row.adapter)" link type="danger" :disabled="busy"
             @click="confirmed('下线此版本及其所属工具？相关授权将失效。', () => post('/capabilities/versions/' + row.id + '/retire', {}))">下线</el-button>
         </template></el-table-column>
@@ -161,19 +173,31 @@ function decideCall(row, approve) {
     <section v-if="view === 'whitelist'">
       <header><h2>员工能力授权</h2></header>
       <div class="model-dialog-fields">
-        <label>授权对象<select v-model="subject"><option value="">全部员工</option><option v-for="a in agents" :value="a.id" :key="a.id">{{ a.name }}</option></select></label>
+        <label>授权对象<select v-model="subject" @change="qaSource=''"><option value="">全部员工</option><option v-for="a in agents" :value="a.id" :key="a.id">{{ a.name }}</option></select></label>
         <label v-if="subject">员工风险上限<select :value="data.limits[subject] ?? 1" @change="changeRisk"><option v-for="n in 5" :value="n-1">L{{ n-1 }}</option></select></label>
         <label>能力与动作<select v-model="selectedCap" @change="scope=''"><option :value="null" disabled>选择已发布版本</option>
           <option v-for="c in rows" :key="c.id" :value="c.id">{{ c.kind }} · {{ c.name }} / {{ c.action }} · L{{ c.risk }}</option></select></label>
         <label v-if="capability?.cap_key === 'search.knowledge'">检索范围<select v-model="scope"><option value="">全部文档</option><option v-for="d in docs" :key="d.source">{{ d.source }}</option></select></label>
-        <div><el-button type="primary" :disabled="busy || !capability" @click="allow">添加授权</el-button>
-          <el-button v-if="subject" :disabled="busy" @click="grantQA">授予只读问答组合</el-button></div>
+        <div><el-button type="primary" :disabled="busy || !capability" @click="allow">添加授权</el-button></div>
       </div>
+      <div v-if="subject" class="filters query-options">
+        <label>问答授权范围<select v-model="qaSource">
+          <option value="">全部文档</option>
+          <option v-for="d in docs" :key="d.source" :value="d.source">{{ d.source }}</option>
+        </select></label>
+        <el-button :disabled="busy" @click="grantQA">授予只读问答组合</el-button>
+      </div>
+      <p v-if="subject && !rows.some(row => row.adapter === 'mcp_tool')">暂无已发布的 MCP 工具。<a href="#/capabilities">打开能力中心</a></p>
       <p>默认风险上限 L1。L0–L1 在白名单内放行，L2 逐次审批，L3–L4 在单用户模式下阻断。</p>
       <el-table :data="grants" empty-text="当前对象没有授权"><el-table-column label="适用员工"><template #default="{ row }">{{ row.employee || '全部员工' }}</template></el-table-column>
         <el-table-column prop="name" label="能力" /><el-table-column prop="action" label="动作" /><el-table-column prop="version" label="版本" />
         <el-table-column label="范围"><template #default="{ row }">{{ row.resource || '全部' }}</template></el-table-column>
-        <el-table-column label="操作"><template #default="{ row }"><el-button link type="danger" :disabled="busy" @click="confirmed('撤销' + (row.employee || '全部员工') + '的此项授权？', () => api('/capabilities/grants/' + row.id, { method: 'DELETE' }))">撤销</el-button></template></el-table-column></el-table>
+        <el-table-column label="操作" min-width="135"><template #default="{ row }">
+          <el-button v-if="subject && catalogById.get(row.cap_id)?.adapter === 'mcp_tool'" link
+            :disabled="busy" @click="openTool(catalogById.get(row.cap_id))">指派调用</el-button>
+          <el-button link type="danger" :disabled="busy" @click="confirmed('撤销' + (row.employee || '全部员工') + '的此项授权？', () => api('/capabilities/grants/' + row.id, { method: 'DELETE' }))">撤销</el-button>
+        </template></el-table-column>
+      </el-table>
     </section>
     <template v-if="view === 'approvals'">
       <section><h2>待发布版本 · {{ data.changes.length }}</h2><el-table :data="data.changes" empty-text="没有待发布版本"><el-table-column prop="kind" label="类别" />

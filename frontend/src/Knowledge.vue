@@ -1,14 +1,15 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { api, post } from './api'
 import References from './References.vue'
 
+const props = defineProps({ employee: { type: [Number, String], default: '' } })
 const docs = ref([])
 const agents = ref([])
 const question = ref('')
 const topK = ref(3)
 const source = ref('')
-const selectedAgent = ref('')
+const selectedAgent = ref(props.employee)
 const selectedSkill = ref('')
 const skills = ref([])
 const result = ref(null)
@@ -19,6 +20,11 @@ const error = ref('')
 const uploadError = ref('')
 const activeAgents = computed(() => agents.value.filter(row => row.status === 'active'))
 const uploadProgress = computed(() => uploads.value.filter(row => !['等待', '处理中'].includes(row.status)).length)
+
+watch(() => props.employee, employee => {
+  selectedAgent.value = employee
+  selectedSkill.value = ''
+})
 
 async function refreshDocs() { docs.value = await api('/knowledge/documents') }
 onMounted(async () => {
@@ -114,7 +120,7 @@ async function run(mode) {
     </div>
     <div v-if="result" class="query-result" aria-live="polite">
       <header><strong>{{ result.hits.length ? result.hits.length + ' 条命中' : '未找到相关片段' }} · {{ result.elapsed_ms }} ms</strong>
-        <a v-if="result.run_id" :href="'#/runs?id=' + result.run_id">查看运行记录</a></header>
+        <a v-if="result.run_id" :href="'#/runs?id=' + result.run_id">查看任务详情</a></header>
       <p v-if="result.answer" class="answer">{{ result.answer }}</p>
       <References :hits="result.hits" />
     </div>

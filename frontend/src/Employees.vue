@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElIcon, ElMessage, ElMessageBox, ElTabPane, ElTabs } from 'element-plus'
 import { Plus, Search, Tickets } from '@element-plus/icons-vue'
+import EmployeeNotes from './EmployeeNotes.vue'
 import OrderTrial from './OrderTrial.vue'
 import { api, post } from './api'
 
@@ -178,6 +179,9 @@ async function toggle(row) {
           <p class="profile-instructions">{{ selected.instructions || '暂无答复要求' }}</p>
           <p v-if="isOrder(selected)" class="profile-note">批量导入、实际重打及删除由人工处理。运行记录只保留行号、问题类型和处理建议。</p>
         </el-tab-pane>
+        <el-tab-pane label="作业记忆" name="notes" lazy>
+          <EmployeeNotes :key="selected.id" :employee-id="selected.id" :order-workflow="isOrder(selected)" />
+        </el-tab-pane>
         <el-tab-pane v-if="isOrder(selected)" label="订单试跑" name="trial" lazy>
           <OrderTrial :key="selected.id" :employee="selected" />
         </el-tab-pane>
@@ -185,7 +189,8 @@ async function toggle(row) {
     </template>
     <template v-if="selected" #footer>
       <div class="profile-actions">
-        <a :href="'#/whitelist?agent=' + selected.id">管理白名单</a>
+        <a :href="'#/whitelist?agent=' + selected.id">管理技能与工具</a>
+        <a v-if="selected.status === 'active'" :href="'#/knowledge?agent=' + selected.id">知识问答</a>
         <el-button @click="edit(selected)">编辑配置</el-button>
         <el-button :type="selected.status === 'active' ? 'danger' : 'primary'" :loading="saving" @click="toggle(selected)">
           {{ selected.status === 'active' ? '停用' : '启用' }}

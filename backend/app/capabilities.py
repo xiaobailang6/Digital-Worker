@@ -211,12 +211,23 @@ def add_grant(payload: Grant):
     return {"status": "granted"}
 
 
+class KnowledgeGrant(BaseModel):
+    resource: str | None = Field(default=None, min_length=1, max_length=255)
+
+
 @router.post("/agents/{agent_id}/knowledge-grants")
-def grant_knowledge(agent_id: int):
+def grant_knowledge(agent_id: int, payload: KnowledgeGrant | None = None):
+    resource = payload.resource if payload else None
     with database() as db:
+        get_employee(db, agent_id)
+        if resource is not None:
+            db.execute("SELECT source FROM documents WHERE source=%s", (resource,))
+            if db.fetchone() is None:
+                raise HTTPException(404, "请选择已入库的文档。")
         for key in (QA, SEARCH, EMBED_KEY, CHAT_KEY):
             db.execute("SELECT id FROM capability_versions WHERE cap_key=%s AND status='active'", (key,))
-            grant(db, Grant(agent_id=agent_id, cap_id=db.fetchone()["id"]))
+            grant(db, Grant(agent_id=agent_id, cap_id=db.fetchone()["id"],
+                            resource=resource if key == SEARCH else None))
     return {"status": "granted"}
 
 

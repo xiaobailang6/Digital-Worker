@@ -1,7 +1,9 @@
 import csv
-from collections import Counter
+from collections import Counter, OrderedDict
 from functools import lru_cache
 from io import StringIO
+from threading import Lock
+from time import monotonic
 from typing import TypedDict
 
 from fastapi import HTTPException
@@ -11,6 +13,28 @@ HEADERS = ("订单号", "面单订单号", "运单号", "打单状态")
 PRINT_STATES = {"未打单", "成功", "失败"}
 MAX_ROWS = 200
 RULE_VERSION = "订单校验规则 v1"
+SESSION_TTL = 30 * 60
+SESSION_LIMIT = 256
+sessions = OrderedDict()
+session_lock = Lock()
+
+
+def remember_batch(agent_id, session_id, run_id, review):
+    key = (agent_id, session_id)
+    with session_lock:
+        now = monotonic()
+        while sessions and next(iter(sessions.values()))[0] <= now:
+            sessions.popitem(last=False)
+        previous = sessions.get(key)
+        if previous and previous[1]["run_id"] > run_id:
+            return None
+        sessions[key] = (now + SESSION_TTL, {
+            "run_id": run_id, "total": review["total"], "counts": review["counts"],
+        })
+        sessions.move_to_end(key)
+        if len(sessions) > SESSION_LIMIT:
+            sessions.popitem(last=False)
+        return previous[1] if previous else None
 
 
 class OrderRow(TypedDict):
@@ -24,6 +48,11 @@ class OrderRow(TypedDict):
 class OrderState(TypedDict, total=False):
     rows: list[OrderRow]
     review: dict
+
+
+def issue_summary(review: dict):
+    issues = Counter(issue for row in review["rows"] for issue in row["issues"])
+    return [{"name": name, "count": count} for name, count in issues.most_common()]
 
 
 def read_orders(data: str) -> list[OrderRow]:

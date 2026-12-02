@@ -58,6 +58,15 @@ def initialize():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         """)
         db.execute("""
+            CREATE TABLE IF NOT EXISTS employee_notes (
+                agent_id BIGINT PRIMARY KEY,
+                notes TEXT NOT NULL,
+                version INT NOT NULL,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                FOREIGN KEY (agent_id) REFERENCES agents(id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """)
+        db.execute("""
             CREATE TABLE IF NOT EXISTS agent_order_profiles (
                 agent_id BIGINT PRIMARY KEY,
                 creation_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
@@ -73,6 +82,7 @@ def initialize():
                 model VARCHAR(255) NOT NULL,
                 question VARCHAR(2000) NOT NULL,
                 source VARCHAR(255),
+                run_type VARCHAR(16),
                 status VARCHAR(12) NOT NULL,
                 result JSON,
                 error VARCHAR(255),
@@ -80,6 +90,17 @@ def initialize():
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (agent_id) REFERENCES agents(id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """)
+        db.execute("SHOW COLUMNS FROM knowledge_runs WHERE Field='run_type'")
+        if db.fetchone() is None:
+            db.execute("ALTER TABLE knowledge_runs ADD COLUMN run_type VARCHAR(16)")
+        # v1 stored the order workflow's rule version and generated title even on failed runs.
+        db.execute("""
+            UPDATE knowledge_runs
+            SET run_type=CASE
+                WHEN model='订单校验规则 v1' AND question LIKE '订单与面单校验 · % 条' AND source IS NULL
+                THEN 'order_review' ELSE 'knowledge' END
+            WHERE run_type IS NULL
         """)
         db.execute("""
             UPDATE knowledge_runs SET status='failed', error='服务重启，任务已中断。'

@@ -8,6 +8,7 @@ const sample = `订单号,面单订单号,运单号,打单状态
 DD-1001,DD-1001,YD-1001,未打单
 DD-1002,DD-1002,YD-1002,失败
 DD-1003,DD-1099,YD-1003,成功`
+const sessionId = crypto.randomUUID()
 const csv = ref('')
 const error = ref('')
 const result = ref(null)
@@ -40,7 +41,7 @@ async function run() {
   busy.value = true
   error.value = ''
   result.value = null
-  try { result.value = await post('/runs/order-review', { agent_id: props.employee.id, csv: csv.value }) }
+  try { result.value = await post('/runs/order-review', { agent_id: props.employee.id, csv: csv.value, session_id: sessionId }) }
   catch (e) { error.value = e.message }
   finally { busy.value = false }
 }
@@ -61,8 +62,14 @@ async function run() {
     </div>
   </form>
   <div v-if="result" class="order-trial-result" aria-live="polite">
-    <div class="order-result-head"><strong>校验结果</strong><a :href="'#/runs?id=' + result.run_id">查看运行记录</a></div>
-    <OrderReviewResult :review="result.order_review" />
+    <div class="order-result-head"><strong>校验结果</strong><a :href="'#/runs?id=' + result.run_id">查看任务详情</a></div>
+    <p v-if="result.previous_batch" class="order-help">
+      同一会话的上批
+      <a :href="'#/runs?id=' + result.previous_batch.run_id">#{{ result.previous_batch.run_id }}</a>
+      共 {{ result.previous_batch.total }} 条，通过 {{ result.previous_batch.counts.passed }} 条，
+      待复核 {{ result.previous_batch.counts.review }} 条，建议重试 {{ result.previous_batch.counts.retry }} 条。
+    </p>
+    <OrderReviewResult :key="result.run_id" :run-id="result.run_id" :review="result.order_review" />
   </div>
 </template>
 

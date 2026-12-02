@@ -13,7 +13,7 @@ const pages = {
   overview: { title: '指挥中心', icon: House, subtitle: '查看工作区的员工与知识资产，发起业务问答。' },
   agents: { title: '员工团队', icon: User, subtitle: '构建数字员工，维护岗位配置、能力白名单与启停状态。' },
   knowledge: { title: '知识库 · RAG', icon: Collection, subtitle: '导入业务文档，检查召回片段和回答依据。' },
-  runs: { title: '运行记录', icon: Clock, subtitle: '查看员工的知识问答、引用依据和订单校验结果。' },
+  runs: { title: '任务列表', icon: Clock, subtitle: '查询员工的知识问答和订单校验，查看结果、调用记录与失败原因。' },
   capabilities: { title: '能力中心', icon: Grid, subtitle: '查看七类能力，登记和维护能力版本。' },
   models: { title: '模型配置', icon: Setting, subtitle: '连接官方 API 或中转站，注册并试跑模型。' },
   whitelist: { title: '白名单', icon: Lock, subtitle: '配置员工可使用的能力、资源范围和风险上限。' },
@@ -30,7 +30,7 @@ const workflow = [
   { route: 'agents', title: '配置并启用员工', description: '设置业务角色与答复要求' },
   { route: 'knowledge', title: '导入业务文档', description: '支持 PDF、TXT 和 Markdown' },
   { route: 'knowledge', title: '指派员工问答', description: '选择执行员工与检索范围' },
-  { route: 'runs', title: '查看运行记录', description: '核对答案与引用片段' }
+  { route: 'runs', title: '查看任务列表', description: '核对答案与引用片段' }
 ]
 const route = ref('overview')
 const routeHash = ref('')
@@ -153,8 +153,8 @@ onUnmounted(() => {
         </template>
 
         <Employees v-if="route === 'agents'" />
-        <Knowledge v-if="route === 'knowledge'" />
-        <Runs v-if="route === 'runs'" />
+        <Knowledge v-if="route === 'knowledge'" :employee="selectedEmployee" />
+        <Runs v-if="route === 'runs'" :route-hash="routeHash" />
 
         <Capabilities v-if="capabilityViews.includes(route)" :key="routeHash" :view="route" :employee="selectedEmployee" />
         <ModelSettings v-if="route === 'models'" />
