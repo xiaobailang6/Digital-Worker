@@ -5,3 +5,5 @@ __pycache__/
 backend/data/
 .env
 digital-workforce-prototype/
+AGENTS.md
+tech.md

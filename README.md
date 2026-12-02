@@ -61,7 +61,7 @@ python -m venv .venv
 
 从 v1 升级时，沿用现有 MySQL 数据卷和 `.env`。首次启动新版后端会为历史运行记录补齐任务类型，原有运行详情链接可继续使用。
 
-`requirements-text.txt` 包含 TXT 和 Markdown 导入所需的 Docling。PDF 导入还需安装 MinerU 2.x、准备 pipeline 模型权重，并在启动后端前设置 `MINERU_BIN`。安装步骤和其他环境变量见 [技术方案](tech.md)。
+`requirements-text.txt` 包含 TXT 和 Markdown 导入所需的 Docling。PDF 导入还需安装 MinerU 2.x、准备 pipeline 模型权重，并在启动后端前设置 `MINERU_BIN`。可将 `MINERU_BIN` 设为 MinerU 可执行文件的绝对路径。
 
 ### 3. 启动前端
 
@@ -107,4 +107,4 @@ $env:PYTHONPATH = 'backend'
 .\.venv\Scripts\python.exe -m unittest discover -s backend/tests
 ```
 
-技术选型、完整连接配置和既往联调记录见 [tech.md](tech.md)，仓库开发和验收约定见 [AGENTS.md](AGENTS.md)。静态原型和模块需求保存在本地的 `digital-workforce-prototype/`，该目录由 Git 忽略。
+静态原型和模块需求保存在本地的 `digital-workforce-prototype/`，该目录由 Git 忽略。
